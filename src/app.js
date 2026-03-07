@@ -2,7 +2,10 @@ const { pdfToPng } = require("./pdfToPng");
 const { findChessboards } = require("./boardDetector");
 const { sliceBoardsToSquares } = require("./slicer");
 const { buildFenForBoard } = require("./fenBuilder");
-const { generateUniquePieceSquares } = require("../utils/templateGenerator");
+const {
+  generateUniquePieceSquares,
+  sliceSpecificSquare,
+} = require("../utils/templateGenerator");
 const { cropBoard } = require("./cropper");
 
 const path = require("path");
@@ -43,33 +46,43 @@ async function runPipeline() {
   }
 }
 
+const pageNo = 224;
+
 async function test() {
   try {
-    await pdfToPng("data/1-input-pdf/puzzles.pdf", 2);
+    // await pdfToPng("data/1-input-pdf/puzzles.pdf", pageNo);
 
-    const testImage = "data/2-raw-pages/page-0002.png";
+    // const testImage = `data/2-raw-pages/page-0${pageNo}.png`;
 
-    console.log("Detecting Boards...");
-    const coords = await findChessboards(testImage);
+    // console.log("Detecting Boards...");
+    // const coords = await findChessboards(testImage);
 
-    if (coords.length === 0) {
-      console.log("No boards found. Exiting.");
-      return;
-    }
+    // if (coords.length === 0) {
+    //   console.log("No boards found. Exiting.");
+    //   return;
+    // }
 
-    for (let i = 0; i < coords.length; i++) {
-      console.log(`Cropping board ${i + 1}...`);
+    // for (let i = 0; i < coords.length; i++) {
+    //   console.log(`Cropping board ${i + 1}...`);
 
-      const boardImage = await cropBoard(
-        testImage,
-        coords[i],
-        `data/3-cropped-boards/board-${i}.png`,
-      );
+    //   const boardImage = await cropBoard(
+    //     testImage,
+    //     coords[i],
+    //     `data/3-cropped-boards/board-${i}.png`,
+    //   );
+    // }
+    await sliceSpecificSquare(
+      "./data/3-cropped-boards/board-3.png",
+      "a5",
+      "./data/output/white_queen_dark.png",
+    );
 
-      console.log("Slicing board into squares...");
+    await sliceSpecificSquare(
+      "./data/3-cropped-boards/board-3.png",
+      "d2",
+      "./data/output/black_king_dark.png",
+    );
 
-      await generateUniquePieceSquares(boardImage, "templates/");
-    }
   } catch (error) {
     console.error("Pipeline failed:", error);
   }

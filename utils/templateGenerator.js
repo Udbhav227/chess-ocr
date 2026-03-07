@@ -114,4 +114,66 @@ async function generateUniquePieceSquares(inputImagePath, outputDirectory) {
   }
 }
 
-module.exports = { generateUniquePieceSquares };
+/**
+ * Slices a specific square from a chessboard image.
+ * @param {string} inputImagePath - Path to the full chessboard image.
+ * @param {string} squareName - Algebraic notation of the square (e.g., "a1", "e4").
+ * @param {string} outputPath - Path where the sliced square image will be saved.
+ */
+async function sliceSpecificSquare(inputImagePath, squareName, outputPath) {
+  try {
+    if (!inputImagePath || !squareName || !outputPath) {
+      throw new Error("inputImagePath, squareName, and outputPath are required");
+    }
+
+    const file = squareName.charAt(0).toLowerCase();
+    const rank = squareName.charAt(1);
+
+    const col = files.indexOf(file);
+    const row = ranks.indexOf(rank);
+
+    if (col === -1 || row === -1) {
+      throw new Error(`Invalid square name: ${squareName}. Must be between a1 and h8.`);
+    }
+
+    const dir = path.dirname(outputPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    const image = await Jimp.read(inputImagePath);
+    const width = image.bitmap.width;
+    const squareSize = Math.floor(width / 8);
+
+    const startX = col * squareSize;
+    const startY = row * squareSize;
+
+        const zoom = 0.05;
+
+        const zoomOffset = Math.floor((squareSize * zoom) / 2);
+        const zoomSize = Math.floor(squareSize * (1 - zoom));
+
+        const square = image
+          .clone()
+          .crop({
+            x: startX + zoomOffset,
+            y: startY + zoomOffset,
+            w: zoomSize,
+            h: zoomSize,
+          })
+          .resize({
+            w: squareSize,
+            h: squareSize,
+          });
+
+
+    await square.write(outputPath);
+    console.log(`Successfully sliced ${squareName} to ${outputPath}`);
+
+  } catch (err) {
+    console.error(`Error slicing square ${squareName}:`, err.message);
+    throw err;
+  }
+}
+
+module.exports = { generateUniquePieceSquares, sliceSpecificSquare };

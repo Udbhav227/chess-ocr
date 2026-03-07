@@ -1,95 +1,65 @@
-// src/slicer.js
-const sharp = require("sharp");
-const fs = require("fs");
+const { Jimp } = require("jimp");
 const path = require("path");
-const { createCanvas, loadImage } = require("canvas"); // Added for debugging
+const fs = require("fs");
 
-async function sliceBoardsToSquares(imagePath, boardsCoords, pageName) {
-  console.log(`Slicing ${boardsCoords.length} boards from ${pageName}...`);
+const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const ranks = ["8", "7", "6", "5", "4", "3", "2", "1"];
 
-  const boardsDir = "./data/3-cropped-boards";
-  const squaresDir = "./data/4-temp-squares";
-  if (!fs.existsSync(boardsDir)) fs.mkdirSync(boardsDir, { recursive: true });
-  if (!fs.existsSync(squaresDir)) fs.mkdirSync(squaresDir, { recursive: true });
-
-  for (let b = 0; b < boardsCoords.length; b++) {
-    const board = boardsCoords[b];
-    const boardFileName = `${pageName}_board_${b}.png`;
-    const boardFilePath = path.join(boardsDir, boardFileName);
-
-    // 1. Crop the full board (including coordinates)
-    await sharp(imagePath)
-      .extract({
-        left: Math.round(board.x),
-        top: Math.round(board.y),
-        width: Math.round(board.width),
-        height: Math.round(board.height),
-      })
-      .toFile(boardFilePath);
-
-    // 2. TUNE THESE NUMBERS! (Decimals represent percentages)
-    // Based on your PDF: Numbers are on Left, Letters are on Bottom
-    const leftOffset = Math.round(board.width * 0.005); // 5.5% for left numbers
-    const rightOffset = Math.round(board.width * 0.005); // 0.5% for right padding
-    const topOffset = Math.round(board.height * 0.005); // 0.5% for top padding
-    const bottomOffset = Math.round(board.height * 0.005); // 5.5% for bottom letters
-
-    const trueBoardWidth = board.width - leftOffset - rightOffset;
-    const trueBoardHeight = board.height - topOffset - bottomOffset;
-
-    const sqWidth = trueBoardWidth / 8;
-    const sqHeight = trueBoardHeight / 8;
-
-    // --- VISUAL DEBUGGER: Draw red lines to see the cuts ---
-    const img = await loadImage(boardFilePath);
-    const canvas = createCanvas(img.width, img.height);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    ctx.strokeStyle = "red";
-    ctx.lineWidth = 2;
-
-    for (let i = 0; i <= 8; i++) {
-      // Vertical grid lines
-      let x = leftOffset + i * sqWidth;
-      ctx.beginPath();
-      ctx.moveTo(x, topOffset);
-      ctx.lineTo(x, board.height - bottomOffset);
-      ctx.stroke();
-
-      // Horizontal grid lines
-      let y = topOffset + i * sqHeight;
-      ctx.beginPath();
-      ctx.moveTo(leftOffset, y);
-      ctx.lineTo(board.width - rightOffset, y);
-      ctx.stroke();
+/**
+ * Slices a full chessboard image into 64 individual squares for comparison.
+ * @param {string} inputImagePath - Path to the current chessboard image.
+ * @param {string} outputDirectory - Directory where the 64 squares will be saved.
+ */
+async function sliceEntireBoard(inputImagePath, outputDirectory) {
+  try {
+    if (!inputImagePath || !outputDirectory) {
+      throw new Error("inputImagePath and outputDirectory are required");
     }
-    fs.writeFileSync(
-      boardFilePath.replace(".png", "_DEBUG.png"),
-      canvas.toBuffer("image/png"),
-    );
-    // --------------------------------------------------------
 
-    // 3. Slice into 64 squares
+    if (!fs.existsSync(outputDirectory)) {
+      fs.mkdirSync(outputDirectory, { recursive: true });
+    }
+
+    const image = await Jimp.read(inputImagePath);
+    const width = image.bitmap.width;
+    const squareSize = Math.floor(width / 8);
+
     for (let row = 0; row < 8; row++) {
       for (let col = 0; col < 8; col++) {
-        const left = Math.round(leftOffset + col * sqWidth);
-        const top = Math.round(topOffset + row * sqHeight);
+        const squareName = `${files[col]}${ranks[row]}`;
 
-        const w = Math.round(leftOffset + (col + 1) * sqWidth) - left;
-        const h = Math.round(topOffset + (row + 1) * sqHeight) - top;
+        const startX = col * squareSize;
+        const startY = row * squareSize;
 
-        const squareFileName = `${pageName}_board_${b}_r${row}_c${col}.png`;
-        const squareFilePath = path.join(squaresDir, squareFileName);
+        const zoom = 0.05;
+        const zoomOffset = Math.floor((squareSize * zoom) / 2);
+        const zoomSize = Math.floor(squareSize * (1 - zoom));
 
-        await sharp(boardFilePath)
-          .extract({ left: left, top: top, width: w, height: h })
-          .toFile(squareFilePath);
+        const square = image
+          .clone()
+          .crop({
+            x: startX + zoomOffset,
+            y: startY + zoomOffset,
+            w: zoomSize,
+            h: zoomSize,
+          })
+          .resize({
+            w: squareSize,
+            h: squareSize,
+          });
+
+        const outputPath = path.join(outputDirectory, `${squareName}.png`);
+
+        await square.write(outputPath);
+        console.log(`Saved: ${squareName}`);
       }
     }
+
+    console.log("All 64 board squares generated successfully.");
+  } catch (err) {
+    console.error("Error slicing the board:", err.message);
+    throw err;
   }
-  console.log(
-    "Slicing complete! Check the _DEBUG.png files in 3-cropped-boards.",
-  );
 }
 
-module.exports = { sliceBoardsToSquares };
+module.exports = { sliceEntireBoard };

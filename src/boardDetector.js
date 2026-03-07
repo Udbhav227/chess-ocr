@@ -53,31 +53,24 @@ async function findChessboards(imagePath) {
     let contour = contours.get(i);
     let rect = cv.boundingRect(contour);
 
-    let trimmedRect = {
-      x: rect.x + borderTL,
-      y: rect.y + borderTL,
-      width: rect.width - (borderTL + borderBR),
-      height: rect.height - (borderTL + borderBR),
-    };
-
-    // force perfect square
-    const size = Math.max(trimmedRect.width, trimmedRect.height);
-    trimmedRect.width = 992;
-    trimmedRect.height = 992;
-
-    let aspectRatio = trimmedRect.width / trimmedRect.height;
-    let area = trimmedRect.width * trimmedRect.height;
+    let aspectRatio = rect.width / rect.height;
+    let area = rect.width * rect.height;
 
     if (aspectRatio >= 0.9 && aspectRatio <= 1.1 && area > 40000) {
-      boardsFound.push(trimmedRect);
+      boardsFound.push({
+        x: rect.x + borderTL,
+        y: rect.y + borderTL,
+        width: rect.width - (borderTL + borderBR),
+        height: rect.height - (borderTL + borderBR),
+      });
 
       ctx.strokeStyle = "red";
       ctx.lineWidth = 3;
       ctx.strokeRect(
-        trimmedRect.x,
-        trimmedRect.y,
-        trimmedRect.width,
-        trimmedRect.height,
+        rect.x + borderTL,
+        rect.y + borderTL,
+        rect.width - (borderTL + borderBR),
+        rect.height - (borderTL + borderBR),
       );
     }
   }
