@@ -45,7 +45,7 @@ const startingBoard = {
 };
 
 function getSquareColor(fileIndex, rankIndex) {
-  return (fileIndex + rankIndex) % 2 === 0 ? "dark" : "light";
+  return (fileIndex + rankIndex) % 2 === 0 ? "light" : "dark";
 }
 
 async function generateUniquePieceSquares(inputImagePath, outputDirectory) {
@@ -79,12 +79,23 @@ async function generateUniquePieceSquares(inputImagePath, outputDirectory) {
         const startX = col * squareSize;
         const startY = row * squareSize;
 
-        const square = image.clone().crop({
-          x: startX,
-          y: startY,
-          w: squareSize,
-          h: squareSize,
-        });
+        const zoom = 0.05;
+
+        const zoomOffset = Math.floor((squareSize * zoom) / 2);
+        const zoomSize = Math.floor(squareSize * (1 - zoom));
+
+        const square = image
+          .clone()
+          .crop({
+            x: startX + zoomOffset,
+            y: startY + zoomOffset,
+            w: zoomSize,
+            h: zoomSize,
+          })
+          .resize({
+            w: squareSize,
+            h: squareSize,
+          });
 
         const outputPath = path.join(outputDirectory, `${uniqueKey}.png`);
 

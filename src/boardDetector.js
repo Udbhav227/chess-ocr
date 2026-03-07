@@ -46,24 +46,39 @@ async function findChessboards(imagePath) {
 
   let boardsFound = [];
 
+  const borderTL = 7;
+  const borderBR = 5;
+
   for (let i = 0; i < contours.size(); ++i) {
     let contour = contours.get(i);
     let rect = cv.boundingRect(contour);
 
-    let aspectRatio = rect.width / rect.height;
-    let area = rect.width * rect.height;
+    let trimmedRect = {
+      x: rect.x + borderTL,
+      y: rect.y + borderTL,
+      width: rect.width - (borderTL + borderBR),
+      height: rect.height - (borderTL + borderBR),
+    };
+
+    // force perfect square
+    const size = Math.max(trimmedRect.width, trimmedRect.height);
+    trimmedRect.width = 992;
+    trimmedRect.height = 992;
+
+    let aspectRatio = trimmedRect.width / trimmedRect.height;
+    let area = trimmedRect.width * trimmedRect.height;
 
     if (aspectRatio >= 0.9 && aspectRatio <= 1.1 && area > 40000) {
-      boardsFound.push({
-        x: rect.x,
-        y: rect.y,
-        width: rect.width,
-        height: rect.height,
-      });
+      boardsFound.push(trimmedRect);
 
       ctx.strokeStyle = "red";
       ctx.lineWidth = 3;
-      ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+      ctx.strokeRect(
+        trimmedRect.x,
+        trimmedRect.y,
+        trimmedRect.width,
+        trimmedRect.height,
+      );
     }
   }
 
@@ -86,9 +101,5 @@ async function findChessboards(imagePath) {
 
   return boardsFound;
 }
-
-// findChessboards("./data/2-raw-pages/sample-page.png")
-//   .then((coords) => console.log("Board Coordinates:", coords))
-//   .catch((err) => console.error("Error:", err));
 
 module.exports = { findChessboards };
