@@ -87,6 +87,8 @@ async function findChessboards(imagePath) {
   return boardsFound;
 }
 
-findChessboards("./data/2-raw-pages/sample-page.png")
-  .then((coords) => console.log("Board Coordinates:", coords))
-  .catch((err) => console.error("Error:", err));
+// findChessboards("./data/2-raw-pages/sample-page.png")
+//   .then((coords) => console.log("Board Coordinates:", coords))
+//   .catch((err) => console.error("Error:", err));
+
+module.exports = { findChessboards };
